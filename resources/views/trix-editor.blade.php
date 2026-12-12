@@ -1,5 +1,5 @@
 @php
-    use Filament\Support\Facades\FilamentView;
+    use Filament\Support\Facades\FilamentAsset;
     $id = $getId();
     $statePath = $getStatePath();
     $options = $getOptions();
@@ -15,15 +15,6 @@
             class="fi-fo-rich-editor fi-disabled prose block w-full max-w-none rounded-lg bg-gray-50 px-3 py-3 text-gray-500 shadow-sm ring-1 ring-gray-950/10 dark:prose-invert dark:bg-transparent dark:text-gray-400 dark:ring-white/10 sm:text-sm"
         ></div>
     @else
-        <div
-            x-data="richEditorFormComponent({
-                            state: $wire.{{ $applyStateBindingModifiers("\$entangle('{$statePath}')", isOptimisticallyLive: false) }},
-                        })"
-            ax-load="visible"
-            ax-load
-            ax-load-src="{{ \Filament\Support\Facades\FilamentAsset::getAlpineComponentSrc('rich-editor', 'filament/forms') }}">
-
-        </div>
         <x-filament::input.wrapper
             :valid="! $errors->has($statePath)"
             :attributes="
@@ -33,9 +24,13 @@
         >
             <div
                 ax-load
-                ax-load-src="{{ \Filament\Support\Facades\FilamentAsset::getAlpineComponentSrc('gpt-trix-editor', 'askerakbar/gpt-trix-editor') }}"
+                ax-load-src="{{ FilamentAsset::getAlpineComponentSrc('gpt-trix-editor', 'askerakbar/gpt-trix-editor') }}"
                 x-data="trixEditor({
                     state: $wire.{{ $applyStateBindingModifiers("\$entangle('{$statePath}')", isOptimisticallyLive: false) }},
+                    statePath: @js($statePath),
+                    richEditorSrc: @js(FilamentAsset::getAlpineComponentSrc('rich-editor', 'filament/forms')),
+                    successTitle: @js(config('gpt-trix-editor.enable_notifications') ? __('gpt-trix-editor::gpt-trix-editor.notification.success') : null),
+                    staleTitle: @js(__('gpt-trix-editor::gpt-trix-editor.notification.editor_changed')),
                 })"
                 x-ignore
                 x-on:trix-attachment-add="
@@ -81,12 +76,8 @@
                     x-on:trix-file-accept="$event.preventDefault()"
                 @endif
                 {{ $getExtraAlpineAttributeBag() }}
-                x-on:update-selected-content.window="
-                    if (event.detail.statePath === '{{ $getId() }}') updateSelectedContent(event.detail.content)
-                "
-                x-on:update-content.window="
-                    if(event.detail.statePath === '{{ $getId() }}') updateContent(event.detail.content)
-                "
+                x-on:update-selected-content.window="applyGptResult($event)"
+                x-on:update-content.window="applyGptResult($event)"
             >
                 <input id="trix-value-{{ $id }}" x-ref="trixValue" type="hidden"/>
 
@@ -410,22 +401,18 @@
 
                                     <x-filament::dropdown.list>
                                         @foreach($options as $key => $value)
-                                            <span
-                                                x-data="gptTrixSpinner"
-                                                  x-on:update-selected-content.window="
-                                          if (event.detail.statePath === '{{ $getId() }}') hideLoader()
-                                          "
-                                                  x-on:update-content.window="
-                                          if(event.detail.statePath === '{{ $getId() }}') hideLoader()
-                                          ">
-                                          <x-filament::dropdown.list.item x-on:click="showLoader()" wire:click.stop="dispatchFormEvent('gptTrixEditor::execute', '{{ $getStatePath() }}', '{{ $getId() }}','{{ $value['key'] }}',window.getSelection().toString())" title="{{$value['label']}}">
-                                             <svg x-show="loading" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="float:left" class="animate-spin filament-dropdown-list-item-icon mr-2 h-5 w-5 rtl:ml-2 rtl:mr-0 group-hover:text-white group-focus:text-white text-primary-500">
+                                            <x-filament::dropdown.list.item
+                                                x-on:click.stop="runGptAction($el.dataset.gptAction, $el.dataset.onSelected === 'true')"
+                                                :data-gpt-action="$value['key']"
+                                                :data-on-selected="$value['on_selected'] ? 'true' : 'false'"
+                                                :title="$value['label']"
+                                            >
+                                                <svg x-show="pendingAction?.action === @js($value['key'])" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="float:left" class="animate-spin filament-dropdown-list-item-icon mr-2 h-5 w-5 rtl:ml-2 rtl:mr-0 group-hover:text-white group-focus:text-white text-primary-500">
                                                 <path opacity="0.2" fill-rule="evenodd" clip-rule="evenodd" d="M12 19C15.866 19 19 15.866 19 12C19 8.13401 15.866 5 12 5C8.13401 5 5 8.13401 5 12C5 15.866 8.13401 19 12 19ZM12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z" fill="currentColor"></path>
                                                 <path d="M2 12C2 6.47715 6.47715 2 12 2V5C8.13401 5 5 8.13401 5 12H2Z" fill="currentColor"></path>
                                              </svg>
                                              &nbsp; {{$value['label']}}
                                           </x-filament::dropdown.list.item>
-                                       </span>
                                         @endforeach
                                     </x-filament::dropdown.list>
 
@@ -556,22 +543,6 @@
                         display: none !important;
                     }
                 </style>
-                <script>
-                    document.addEventListener('alpine:init', () => {
-                        Alpine.data('gptTrixSpinner', () => ({
-                            loading: true,
-                            init() {
-                                this.loading = false
-                            },
-                            showLoader(){
-                                this.loading = true
-                            },
-                            hideLoader(){
-                                this.loading = false
-                            }
-                        }))
-                    })
-                </script>
             </div>
         </x-filament::input.wrapper>
     @endif

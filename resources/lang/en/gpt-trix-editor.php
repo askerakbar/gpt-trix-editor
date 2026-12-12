@@ -12,7 +12,9 @@ return [
         'success'   => 'Success',
         'error' => 'Error',
         'warning'   => 'Warning',
-        'input_empty'   => 'Empty Input Given'
+        'input_empty'   => 'Empty Input Given',
+        'empty_response' => 'OpenAI returned no text.',
+        'editor_changed' => 'The editor changed while the request was running. The reply was skipped.',
     ],
     'button_title'  => 'GPT Tools',
     'invalid_action'    => 'Invalid Action',

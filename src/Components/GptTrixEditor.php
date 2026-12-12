@@ -2,9 +2,7 @@
 
 namespace AskerAkbar\GptTrixEditor\Components;
 
-use Filament\Forms\Components\Actions\Action;
 use Filament\Forms\Components\RichEditor;
-use Filament\Forms\Components\Wizard;
 use Filament\Notifications\Notification;
 use OpenAI\Laravel\Facades\OpenAI;
 use Illuminate\Support\Str;
@@ -49,45 +47,28 @@ class GptTrixEditor extends RichEditor
                     }
 
                     $livewire = $component->getLivewire();
-                    $textToSend = $component->getState();
-
                     $configPrompts  = optional(config('gpt-trix-editor'))['prompt-prefixes'];
                     $prompt        = collect($configPrompts)->where('prefix_key', $action)->first();
+                    $onSelected = (bool) ($prompt['on_selected'] ?? false);
+                    $textToSend = $onSelected ? $selectedText : $component->getState();
+                    $updateEvent = $onSelected ? 'update-selected-content' : 'update-content';
 
-                    if(is_null($component->getState())){
-                        $livewire->dispatch('update-selected-content', statePath: $statePath);
+                    if (trim((string) $textToSend) === '') {
+                        $livewire->dispatch($updateEvent, statePath: $statePath);
                         $this->sendNotification(__('gpt-trix-editor::gpt-trix-editor.notification.warning'), __('gpt-trix-editor::gpt-trix-editor.notification.input_empty'), 'warning');
                         return;
                     }
 
-                    if(isset($prompt['on_selected']) && $prompt['on_selected'] == true){
-                        if($selectedText == ''){
-                            $livewire->dispatch('update-selected-content', statePath: $statePath);
-                            $this->sendNotification(__('gpt-trix-editor::gpt-trix-editor.notification.warning'), __('gpt-trix-editor::gpt-trix-editor.notification.input_empty'), 'warning');
-                            return;
-                        }
-                        $textToSend = $selectedText;
-                    }
-
-                    $req = $this->sendGptRrequest($textToSend,$action);
+                    $req = $this->sendGptRrequest($textToSend, $action);
                     $gptResponse = $req['message'];
 
-                    if(!$req['status']){
-                        $livewire->dispatch('update-selected-content', statePath: $statePath);
-                        $livewire->dispatch('update-content', statePath: $statePath);
+                    if (!$req['status']) {
+                        $livewire->dispatch($updateEvent, statePath: $statePath);
                         $this->sendNotification(__('gpt-trix-editor::gpt-trix-editor.notification.error'), $gptResponse, 'danger');
                         return;
                     }
 
-                    if(!isset($prompt['on_selected'])){
-                        $livewire->dispatch('update-content', statePath: $statePath,content: $gptResponse);
-                    }else{
-                        $livewire->dispatch('update-selected-content', statePath: $statePath,content: $gptResponse);
-                    }
-
-                    $this->sendNotification(__('gpt-trix-editor::gpt-trix-editor.notification.success'), null, 'success');
-
-
+                    $livewire->dispatch($updateEvent, statePath: $statePath, content: $gptResponse);
                 },
             ],
         ]);
@@ -95,36 +76,48 @@ class GptTrixEditor extends RichEditor
     }
 
     /**
-     * Sent the Request to OPEN AI GPT
-     *
-     * @param $prompt
-     * @param string $action
-     * @return array
+     * Send an editor action to OpenAI Chat Completions.
      */
     function sendGptRrequest($prompt = null,string $promptKey = 'run'): array
     {
-        try{
-
-            #sleep(2); return ['status' => true,'message' => "<b>New</b> Test-".time()];
-
+        try {
             $promptPrefix = $this->getPrompt($promptKey);
-            if(is_null($promptPrefix)){
-                return ['status' => false,'message' => __('gpt-trix-editor::gpt-trix-editor.notification.invalid_action')];
+            if (is_null($promptPrefix)) {
+                return ['status' => false, 'message' => __('gpt-trix-editor::gpt-trix-editor.invalid_action')];
             }
-            //https://github.com/openai-php/client
-            $result = OpenAI::completions()->create([
-                'model' => config('gpt-trix-editor.model'),
-                'prompt' => $promptPrefix.$prompt,
-                'max_tokens' => config('gpt-trix-editor.max_tokens'),
-                'temperature' => config('gpt-trix-editor.temperature')
-            ]);
 
-            return ['status' => true,'message' => $result['choices'][0]['text']];
+            $model = config('gpt-trix-editor.model');
+            if ($model === 'gpt-3.5-turbo-instruct') {
+                $model = 'gpt-6-luna';
+            }
 
-        }catch(\Throwable $e){
+            $instructionRole = Str::startsWith(Str::after($model, 'ft:'), ['gpt-3.5-', 'gpt-4'])
+                ? 'system'
+                : 'developer';
 
-            return ['status' => false,'message' => $e->getMessage()];
+            $request = [
+                'model' => $model,
+                'messages' => [
+                    ['role' => $instructionRole, 'content' => $promptPrefix],
+                    ['role' => 'user', 'content' => (string) $prompt],
+                ],
+                'max_completion_tokens' => config('gpt-trix-editor.max_tokens'),
+            ];
 
+            if ($model === 'gpt-6-luna') {
+                $request['reasoning_effort'] = 'none';
+            }
+
+            $result = OpenAI::chat()->create($request);
+            $content = $result->choices[0]->message->content ?? null;
+
+            if ($content === null || trim($content) === '') {
+                return ['status' => false, 'message' => __('gpt-trix-editor::gpt-trix-editor.notification.empty_response')];
+            }
+
+            return ['status' => true, 'message' => $content];
+        } catch (\Throwable $e) {
+            return ['status' => false, 'message' => $e->getMessage()];
         }
     }
 
