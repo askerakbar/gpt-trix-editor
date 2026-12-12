@@ -1,6 +1,6 @@
 # GPT Trix Editor 🪄 
 
-The GPT Trix Editor is a form field component for the Filament PHP framework that adds AI writing actions for the whole document or a text selection.
+The GPT Trix Editor adds AI writing actions to Filament's rich editor for the whole document or a text selection.
 
 [![Latest Version on Packagist](https://img.shields.io/packagist/v/askerakbar/gpt-trix-editor.svg?style=flat-square)](https://packagist.org/packages/askerakbar/gpt-trix-editor)
 [![Total Downloads](https://img.shields.io/packagist/dt/askerakbar/gpt-trix-editor.svg?style=flat-square)](https://packagist.org/packages/askerakbar/gpt-trix-editor)
@@ -21,7 +21,7 @@ Features:
 
 | Editor version | Filament | Laravel | PHP |
 | --- | --- | --- | --- |
-| 3.x | 3.x | 12.62+ or 13.15+ | 8.3+ |
+| 3.x | 3.x, plus 5.12+ in the next release | 12.62+ or 13.15+ | 8.3+ |
 | [2.x](https://github.com/askerakbar/gpt-trix-editor/tree/2.0.3) | 3.x | 10 or 11 | See the 2.x requirements |
 
 ```bash
@@ -29,6 +29,8 @@ composer require "askerakbar/gpt-trix-editor:^3.0"
 ```
 
 For Laravel 10 or 11, install the OpenAI-based 2.x line with `composer require "askerakbar/gpt-trix-editor:^2.0.3"`.
+
+The published 3.0.0 release supports Filament 3. Filament 5 support is available on the development branch and requires Filament 5.12 or later. After installing a build with Filament 5 support, run `php artisan filament:assets` to publish the toolbar module.
 
 ## Configure your provider
 
@@ -111,7 +113,9 @@ You can use the GPT Trix Editor field component like any other field component:
 GptTrixEditor::make('content')->columnSpan('full');
 ```
 
-By default, the GPT Toolbar Button is enabled in the GP Trix Editor. However, if you want to disable it, you can do so like this:
+The same field class and provider configuration work with Filament 3 and 5. Filament 3 uses the Trix toolbar and Filament 5 uses its native TipTap toolbar. On Filament 5, selected-text replies are inserted as text and inherit the selection's formatting. Whole-document actions can return rich HTML.
+
+The GPT Tools menu is enabled by default. You can hide it for an individual field.
 
 ```php
 GptTrixEditor::make('content')->disableToolbarButtons([
@@ -126,10 +130,14 @@ GptTrixEditor::make('content')->disableToolbarButtons([
 
 Run `npm test` with Node.js 18 or later to check the toolbar's selection handling.
 
-From a configured Laravel 12 or 13 app with Filament 3, PHPUnit and this checkout installed as a Composer path dependency, run the suite from the app root. Use the editor's default config. The tests fake provider HTTP responses and need no API keys.
+From a configured Laravel 12 or 13 app with PHPUnit and this checkout installed as a Composer path dependency, run the suite for your Filament version from the app root. Use the editor's default config. The tests fake provider responses and need no API keys.
 
 ```bash
+# Filament 3
 vendor/bin/phpunit /path/to/gpt-trix-editor/tests/AiActionsTest.php
+
+# Filament 5.12+
+vendor/bin/phpunit /path/to/gpt-trix-editor/tests/TipTapActionsTest.php
 ```
 
 ## Contribute / Report a bug / Security Vulnerabilities

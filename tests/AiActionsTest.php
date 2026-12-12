@@ -206,6 +206,19 @@ final class AiActionsTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_global_toolbar_configuration_can_disable_gpt_tools(): void
+    {
+        GptTrixEditor::configureUsing(
+            fn (GptTrixEditor $editor) => $editor->disableToolbarButtons(['gptTools']),
+            function (): void {
+                $editor = GptTrixEditor::make('content');
+
+                self::assertFalse($editor->hasToolbarButton('gptTools'));
+                self::assertTrue($editor->hasToolbarButton('bold'));
+            },
+        );
+    }
+
     #[DataProvider('unsuccessfulReplies')]
     public function test_failure_releases_the_toolbar_without_replacing_text(string $kind): void
     {
