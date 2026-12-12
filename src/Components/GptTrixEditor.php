@@ -69,7 +69,6 @@ class GptTrixEditor extends RichEditor
                     }
 
                     $livewire->dispatch($updateEvent, statePath: $statePath, content: $gptResponse);
-                    $this->sendNotification(__('gpt-trix-editor::gpt-trix-editor.notification.success'), null, 'success');
                 },
             ],
         ]);

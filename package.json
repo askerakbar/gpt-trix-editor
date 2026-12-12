@@ -8,7 +8,7 @@
     "gpt-trix-editor": "bin/build.js"
   },
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node --test tests/toolbar.test.js",
     "build:js": "node bin/build.js"
   },
   "author": "",

@@ -45,7 +45,7 @@ OPENAI_API_KEY=YOUR_KEY
 
 ## OpenAI model and upgrade
 
-Editor actions use Chat Completions. Each request sends the configured action prompt as an instruction and the whole editor content or selected text as a separate message. The default is the low-cost `gpt-6-luna` model with reasoning effort set to `none`. The existing `max_tokens` config value sets the Chat Completions `max_completion_tokens` limit, which includes any reasoning tokens. Requests omit `temperature` for compatibility across models. An API error or blank reply leaves the editor text intact. [OpenAI model documentation](https://developers.openai.com/api/docs/models/gpt-6-luna) · [Chat Completions reference](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create)
+Editor actions use Chat Completions. Each request sends the configured action prompt as an instruction and the whole editor content or selected text as a separate message. The default is the low-cost `gpt-6-luna` model with reasoning effort set to `none`. The existing `max_tokens` config value sets the Chat Completions `max_completion_tokens` limit, which includes any reasoning tokens. Requests omit `temperature` for compatibility across models. An API error or blank reply leaves the editor text intact. If you edit the document during a request, the editor keeps your edits and discards the reply. [OpenAI model documentation](https://developers.openai.com/api/docs/models/gpt-6-luna) · [Chat Completions reference](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create)
 
 After updating the package:
 
@@ -78,6 +78,8 @@ GptTrixEditor::make('content')->disableToolbarButtons([
 - ✅ Run the GPT actions on selected/highlighted text
 
 ## Regression tests
+
+Run `npm test` with Node.js 18 or later to check the toolbar's selection handling.
 
 From a clean Laravel 11 app with Filament 3, PHPUnit and this checkout installed as a Composer path dependency, run the suite from the app root. Leave `TRIX_GPT_MODEL` unset and use the package's default config. The tests use the OpenAI client fake and need no API key.
 
