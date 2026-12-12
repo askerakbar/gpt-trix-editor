@@ -2,11 +2,10 @@
 
 namespace AskerAkbar\GptTrixEditor\Components;
 
+use AskerAkbar\GptTrixEditor\Ai\EditorAgent;
+use Closure;
 use Filament\Forms\Components\RichEditor;
 use Filament\Notifications\Notification;
-use OpenAI\Laravel\Facades\OpenAI;
-use Illuminate\Support\Str;
-use Closure;
 
 class GptTrixEditor extends RichEditor
 {
@@ -76,9 +75,9 @@ class GptTrixEditor extends RichEditor
     }
 
     /**
-     * Send an editor action to OpenAI Chat Completions.
+     * Send an editor action through the configured Laravel AI provider.
      */
-    function sendGptRrequest($prompt = null,string $promptKey = 'run'): array
+    public function sendGptRrequest($prompt = null, string $promptKey = 'run'): array
     {
         try {
             $promptPrefix = $this->getPrompt($promptKey);
@@ -86,32 +85,23 @@ class GptTrixEditor extends RichEditor
                 return ['status' => false, 'message' => __('gpt-trix-editor::gpt-trix-editor.invalid_action')];
             }
 
+            $provider = config('gpt-trix-editor.provider') ?? 'openai';
             $model = config('gpt-trix-editor.model');
-            if ($model === 'gpt-3.5-turbo-instruct') {
+            $model = filled($model) ? $model : null;
+            $isOpenAi = config("ai.providers.{$provider}.driver", $provider) === 'openai';
+
+            if ($isOpenAi && ($model === null || $model === 'gpt-3.5-turbo-instruct')) {
                 $model = 'gpt-6-luna';
             }
 
-            $instructionRole = Str::startsWith(Str::after($model, 'ft:'), ['gpt-3.5-', 'gpt-4'])
-                ? 'system'
-                : 'developer';
+            $agent = new EditorAgent(
+                $promptPrefix,
+                (int) (config('gpt-trix-editor.max_tokens') ?? 1000),
+                $isOpenAi ? $model : null,
+            );
+            $content = $agent->prompt((string) $prompt, provider: $provider, model: $model)->text;
 
-            $request = [
-                'model' => $model,
-                'messages' => [
-                    ['role' => $instructionRole, 'content' => $promptPrefix],
-                    ['role' => 'user', 'content' => (string) $prompt],
-                ],
-                'max_completion_tokens' => config('gpt-trix-editor.max_tokens'),
-            ];
-
-            if ($model === 'gpt-6-luna') {
-                $request['reasoning_effort'] = 'none';
-            }
-
-            $result = OpenAI::chat()->create($request);
-            $content = $result->choices[0]->message->content ?? null;
-
-            if ($content === null || trim($content) === '') {
+            if (trim($content) === '') {
                 return ['status' => false, 'message' => __('gpt-trix-editor::gpt-trix-editor.notification.empty_response')];
             }
 
