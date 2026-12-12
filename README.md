@@ -35,18 +35,23 @@ php artisan vendor:publish --tag="gpt-trix-editor-config"
 php artisan vendor:publish --tag="gpt-trix-editor-translations"
 ```
 
-2. We're using https://github.com/openai-php/laravel laravel package to call the OpenAI APIs, so you need to set your OpenAI API key in the .env file or in the config/openapi.php file:
+2. Set your OpenAI API key in `.env` for the OpenAI Laravel client:
 ```env
 OPENAI_API_KEY=YOUR_KEY
 ```
-You can also set the GPT model in the .env
-```env
-TRIX_GPT_MODEL=YOUR_MODEL
-```
-3. Optionally, you can customize the configuration file at config/gpt-trix-editor.php. This includes adding more prompts to the menu dropdown, setting temperature and max_tokens.
-4. Clear the configuration cache to make sure your changes take effect:
-```php artisan config:clear ```
-5. Done!
+
+3. You can customize the toolbar prompts and output limit in `config/gpt-trix-editor.php`. Set `TRIX_GPT_MODEL` in `.env` to use a different text model that supports Chat Completions.
+4. Run `php artisan config:clear` after changing config or environment values. If your deployment caches config, rebuild it with `php artisan config:cache`.
+
+## OpenAI model and upgrade
+
+Editor actions use Chat Completions. Each request sends the configured action prompt as an instruction and the whole editor content or selected text as a separate message. The default is the low-cost `gpt-6-luna` model with reasoning effort set to `none`. The existing `max_tokens` config value sets the Chat Completions `max_completion_tokens` limit, which includes any reasoning tokens. Requests omit `temperature` for compatibility across models. An API error or blank reply leaves the editor text intact. [OpenAI model documentation](https://developers.openai.com/api/docs/models/gpt-6-luna) · [Chat Completions reference](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create)
+
+After updating the package:
+
+1. Edit your existing `config/gpt-trix-editor.php` in place. If the `model` entry uses `gpt-3.5-turbo-instruct` as its fallback or literal value, change it to `env('TRIX_GPT_MODEL', 'gpt-6-luna')`. Keep your custom prompts and token limit. The old `temperature` entry can be removed.
+2. If `.env` or your deployment environment sets `TRIX_GPT_MODEL=gpt-3.5-turbo-instruct`, remove the setting to use the default or change it to `TRIX_GPT_MODEL=gpt-6-luna`. Review other overrides for Chat Completions support and keep the model ID if it is compatible. The package also maps the retired default to `gpt-6-luna` at runtime for installations that still resolve the old model ID.
+3. Run `php artisan config:clear` in the application. If your deployment caches config, run `php artisan config:cache` after the updated environment is in place.
 
 # Usage
 
@@ -71,6 +76,14 @@ GptTrixEditor::make('content')->disableToolbarButtons([
 
 ## To do 
 - ✅ Run the GPT actions on selected/highlighted text
+
+## Regression tests
+
+From a clean Laravel 11 app with Filament 3, PHPUnit and this checkout installed as a Composer path dependency, run the suite from the app root. Leave `TRIX_GPT_MODEL` unset and use the package's default config. The tests use the OpenAI client fake and need no API key.
+
+```bash
+vendor/bin/phpunit /path/to/gpt-trix-editor/tests/OpenAiActionsTest.php
+```
 
 ## Contribute / Report a bug / Security Vulnerabilities
 If you would like to contriubte, please feel free to submit pull requests or open issues.

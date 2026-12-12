@@ -3,27 +3,16 @@
 return [
 
     /*
-     * Set the model to use for the GPT API.
+     * Set the text model to use for Chat Completions.
      */
-    'model' => env('TRIX_GPT_MODEL', 'gpt-3.5-turbo-instruct'),
+    'model' => env('TRIX_GPT_MODEL', 'gpt-6-luna'),
 
     /*
-        max_tokens
-        The maximum number of tokens to generate in the completion.
-        https://platform.openai.com/docs/api-reference/completions/create#completions/create-max_tokens
+        Sent as max_completion_tokens. This limit covers visible output
+        and any reasoning tokens the model generates.
     */
 
     'max_tokens' => 1000,
-
-    /*
-        temperature
-        What sampling temperature to use, between 0 and 2.
-        Higher values like 0.8 will make the output more random, while lower values like 0.2
-        will make it more focused and deterministic.
-        https://platform.openai.com/docs/api-reference/completions/create#completions/create-temperature
-    */
-
-    'temperature' => 0,
 
 
     /*

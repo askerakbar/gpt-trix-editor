@@ -1,5 +1,5 @@
 @php
-    use Filament\Support\Facades\FilamentView;
+    use Filament\Support\Facades\FilamentAsset;
     $id = $getId();
     $statePath = $getStatePath();
     $options = $getOptions();
@@ -15,15 +15,6 @@
             class="fi-fo-rich-editor fi-disabled prose block w-full max-w-none rounded-lg bg-gray-50 px-3 py-3 text-gray-500 shadow-sm ring-1 ring-gray-950/10 dark:prose-invert dark:bg-transparent dark:text-gray-400 dark:ring-white/10 sm:text-sm"
         ></div>
     @else
-        <div
-            x-data="richEditorFormComponent({
-                            state: $wire.{{ $applyStateBindingModifiers("\$entangle('{$statePath}')", isOptimisticallyLive: false) }},
-                        })"
-            ax-load="visible"
-            ax-load
-            ax-load-src="{{ \Filament\Support\Facades\FilamentAsset::getAlpineComponentSrc('rich-editor', 'filament/forms') }}">
-
-        </div>
         <x-filament::input.wrapper
             :valid="! $errors->has($statePath)"
             :attributes="
@@ -33,9 +24,10 @@
         >
             <div
                 ax-load
-                ax-load-src="{{ \Filament\Support\Facades\FilamentAsset::getAlpineComponentSrc('gpt-trix-editor', 'askerakbar/gpt-trix-editor') }}"
+                ax-load-src="{{ FilamentAsset::getAlpineComponentSrc('gpt-trix-editor', 'askerakbar/gpt-trix-editor') }}"
                 x-data="trixEditor({
                     state: $wire.{{ $applyStateBindingModifiers("\$entangle('{$statePath}')", isOptimisticallyLive: false) }},
+                    richEditorSrc: @js(FilamentAsset::getAlpineComponentSrc('rich-editor', 'filament/forms')),
                 })"
                 x-ignore
                 x-on:trix-attachment-add="

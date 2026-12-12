@@ -1,7 +1,10 @@
-export default function trixEditor({ state }) {
+export default function trixEditor({ state, richEditorSrc }) {
     return {
         state,
-        init: function () {
+        async init() {
+            // Filament's rich editor module registers and configures Trix.
+            await import(richEditorSrc)
+
             this.$refs.trixValue.value = this.state
             this.$refs.trix.editor?.loadHTML(this.state ?? '')
 
