@@ -1,6 +1,6 @@
 # GPT Trix Editor 🪄 
 
-The GPT Trix Editor is a form field component for the Filament PHP framework that enhances the Trix editor with OpenAI GPT features.
+The GPT Trix Editor is a form field component for the Filament PHP framework that adds AI writing actions for the whole document or a text selection.
 
 [![Latest Version on Packagist](https://img.shields.io/packagist/v/askerakbar/gpt-trix-editor.svg?style=flat-square)](https://packagist.org/packages/askerakbar/gpt-trix-editor)
 [![Total Downloads](https://img.shields.io/packagist/dt/askerakbar/gpt-trix-editor.svg?style=flat-square)](https://packagist.org/packages/askerakbar/gpt-trix-editor)
@@ -8,7 +8,7 @@ The GPT Trix Editor is a form field component for the Filament PHP framework tha
 
 Features:
 
-### New - Call ChatGPT API on selected/highlighted text 👇
+### Run AI actions on selected text
 
 <img src="https://raw.githubusercontent.com/askerakbar/gpt-trix-editor/main/demo/run-on-selected-text.gif" width="75%"/>
 
@@ -19,39 +19,44 @@ Features:
 
 ## Installation
 
-You can install the package via composer:
+| Editor version | Filament | Laravel | PHP |
+| --- | --- | --- | --- |
+| 3.x | 3.x | 12.62+ or 13.15+ | 8.3+ |
+| [2.x](https://github.com/askerakbar/gpt-trix-editor/tree/2.0.3) | 3.x | 10 or 11 | See the 2.x requirements |
 
 ```bash
-composer require askerakbar/gpt-trix-editor
+composer require "askerakbar/gpt-trix-editor:^3.0"
 ```
 
-## Quick Start
+For Laravel 10 or 11, install the OpenAI-based 2.x line with `composer require "askerakbar/gpt-trix-editor:^2.0.3"`.
 
-1. Publish the configuration files by running the following commands:
+## Configure your provider
 
-```bash
-php artisan vendor:publish --provider="OpenAI\Laravel\ServiceProvider"
-php artisan vendor:publish --tag="gpt-trix-editor-config"
-php artisan vendor:publish --tag="gpt-trix-editor-translations"
-```
+Set the provider and its credentials in the application's environment. OpenAI is the default and uses `gpt-6-luna` if `TRIX_GPT_MODEL` is unset.
 
-2. Set your OpenAI API key in `.env` for the OpenAI Laravel client:
-```env
+```dotenv
+TRIX_GPT_PROVIDER=openai
 OPENAI_API_KEY=YOUR_KEY
 ```
 
-3. You can customize the toolbar prompts and output limit in `config/gpt-trix-editor.php`. Set `TRIX_GPT_MODEL` in `.env` to use a different text model that supports Chat Completions.
-4. Run `php artisan config:clear` after changing config or environment values. If your deployment caches config, rebuild it with `php artisan config:cache`.
+To use Anthropic, for example:
 
-## OpenAI model and upgrade
+```dotenv
+TRIX_GPT_PROVIDER=anthropic
+TRIX_GPT_MODEL=claude-sonnet-5-5
+ANTHROPIC_API_KEY=YOUR_KEY
+```
 
-Editor actions use Chat Completions. Each request sends the configured action prompt as an instruction and the whole editor content or selected text as a separate message. The default is the low-cost `gpt-6-luna` model with reasoning effort set to `none`. The existing `max_tokens` config value sets the Chat Completions `max_completion_tokens` limit, which includes any reasoning tokens. Requests omit `temperature` for compatibility across models. An API error or blank reply leaves the editor text intact. If you edit the document during a request, the editor keeps your edits and discards the reply. [OpenAI model documentation](https://developers.openai.com/api/docs/models/gpt-6-luna) · [Chat Completions reference](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create)
+`TRIX_GPT_PROVIDER` accepts a text provider configured by the Laravel AI SDK. Set `TRIX_GPT_MODEL` to a model ID accepted by that provider or omit it to use the default. For custom connections, publish the SDK config with `php artisan vendor:publish --tag=ai-config` and configure a provider in `config/ai.php`. The SDK includes an `openai-compatible` driver for Chat Completions endpoints, which requires an explicit model or a provider default in `config/ai.php`. [Laravel AI SDK provider configuration](https://laravel.com/docs/13.x/ai-sdk#configuration)
 
-After updating the package:
+You can publish the editor config with `php artisan vendor:publish --tag=gpt-trix-editor-config` to customize action prompts and the `max_tokens` output limit. Failed requests and empty replies leave the editor text intact.
 
-1. Edit your existing `config/gpt-trix-editor.php` in place. If the `model` entry uses `gpt-3.5-turbo-instruct` as its fallback or literal value, change it to `env('TRIX_GPT_MODEL', 'gpt-6-luna')`. Keep your custom prompts and token limit. The old `temperature` entry can be removed.
-2. If `.env` or your deployment environment sets `TRIX_GPT_MODEL=gpt-3.5-turbo-instruct`, remove the setting to use the default or change it to `TRIX_GPT_MODEL=gpt-6-luna`. Review other overrides for Chat Completions support and keep the model ID if it is compatible. The package also maps the retired default to `gpt-6-luna` at runtime for installations that still resolve the old model ID.
-3. Run `php artisan config:clear` in the application. If your deployment caches config, run `php artisan config:cache` after the updated environment is in place.
+## Upgrade from 2.x
+
+1. Upgrade to PHP 8.3 or later. Update the application's Laravel and editor requirements together so Composer can replace 2.x as part of the Laravel upgrade. Follow the Laravel upgrade guide for the other application changes. [Laravel 12](https://laravel.com/docs/12.x/upgrade) · [Laravel 13](https://laravel.com/docs/13.x/upgrade)
+2. Keep your published `config/gpt-trix-editor.php` and edit it in place. Add `'provider' => env('TRIX_GPT_PROVIDER', 'openai')` and use `'model' => env('TRIX_GPT_MODEL')` for environment-based model selection. Keep your custom prompts, literal model overrides, and token limit. Remove any retired `gpt-3.5-turbo-instruct` setting to use the OpenAI default.
+3. Move any custom connection settings from `config/openai.php` to the SDK's `config/ai.php`. The SDK reads `OPENAI_API_KEY` and sends OpenAI text requests through the Responses API. Verify explicit OpenAI model IDs against that API. Choose the provider and model together when switching providers.
+4. Run `php artisan filament:assets` and `php artisan config:clear`. If the deployment caches config, rebuild it with `php artisan config:cache`.
 
 # Usage
 
@@ -81,10 +86,10 @@ GptTrixEditor::make('content')->disableToolbarButtons([
 
 Run `npm test` with Node.js 18 or later to check the toolbar's selection handling.
 
-From a clean Laravel 11 app with Filament 3, PHPUnit and this checkout installed as a Composer path dependency, run the suite from the app root. Leave `TRIX_GPT_MODEL` unset and use the package's default config. The tests use the OpenAI client fake and need no API key.
+From a configured Laravel 12 or 13 app with Filament 3, PHPUnit and this checkout installed as a Composer path dependency, run the suite from the app root. Use the editor's default config. The tests fake provider HTTP responses and need no API keys.
 
 ```bash
-vendor/bin/phpunit /path/to/gpt-trix-editor/tests/OpenAiActionsTest.php
+vendor/bin/phpunit /path/to/gpt-trix-editor/tests/AiActionsTest.php
 ```
 
 ## Contribute / Report a bug / Security Vulnerabilities

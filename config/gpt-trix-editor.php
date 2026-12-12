@@ -3,15 +3,19 @@
 return [
 
     /*
-     * Set the text model to use for Chat Completions.
+     * Choose a text provider configured in Laravel AI's config/ai.php.
      */
-    'model' => env('TRIX_GPT_MODEL', 'gpt-6-luna'),
+    'provider' => env('TRIX_GPT_PROVIDER', 'openai'),
 
     /*
-        Sent as max_completion_tokens. This limit covers visible output
-        and any reasoning tokens the model generates.
-    */
+     * OpenAI defaults to gpt-6-luna. Other providers use their SDK default
+     * unless you set a model ID here.
+     */
+    'model' => env('TRIX_GPT_MODEL'),
 
+    /*
+     * Limit the number of output tokens using the provider's token settings.
+     */
     'max_tokens' => 1000,
 
 

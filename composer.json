@@ -9,11 +9,11 @@
         "filament-3-grammar-check"
     ],
     "require": {
-        "php": "^8.0",
+        "php": "^8.3",
         "filament/filament": "^3.2",
-        "spatie/laravel-package-tools": "^1.12",
-        "openai-php/laravel": "^0.8.1",
-        "illuminate/contracts": "^10.0|^11.0"
+        "illuminate/contracts": "^12.0|^13.0",
+        "laravel/ai": "^1.6",
+        "spatie/laravel-package-tools": "^1.12"
     },
     "license": "MIT",
     "homepage": "https://github.com/askerakbar/gpt-trix-editor/",
