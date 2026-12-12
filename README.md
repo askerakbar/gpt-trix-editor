@@ -32,20 +32,60 @@ For Laravel 10 or 11, install the OpenAI-based 2.x line with `composer require "
 
 ## Configure your provider
 
-Set the provider and its credentials in the application's environment. OpenAI is the default and uses `gpt-6-luna` if `TRIX_GPT_MODEL` is unset.
+Choose one of the following blocks for your Laravel application's `.env`. Replace the API key placeholder with a key from the selected provider. Update both `TRIX_GPT_PROVIDER` and `TRIX_GPT_MODEL` when switching.
+
+If you published `config/gpt-trix-editor.php` and set a literal provider or model there, use these entries to make them configurable through `.env`:
+
+```php
+'provider' => env('TRIX_GPT_PROVIDER', 'openai'),
+'model' => env('TRIX_GPT_MODEL'),
+```
+
+### OpenAI
+
+OpenAI is the default provider. It uses `gpt-6-luna` if you omit `TRIX_GPT_MODEL`. [OpenAI model documentation](https://developers.openai.com/api/docs/models/gpt-6-luna)
 
 ```dotenv
 TRIX_GPT_PROVIDER=openai
-OPENAI_API_KEY=YOUR_KEY
+TRIX_GPT_MODEL=gpt-6-luna
+OPENAI_API_KEY=YOUR_OPENAI_API_KEY
 ```
 
-To use Anthropic, for example:
+### Claude (Anthropic)
 
 ```dotenv
 TRIX_GPT_PROVIDER=anthropic
 TRIX_GPT_MODEL=claude-sonnet-5-5
-ANTHROPIC_API_KEY=YOUR_KEY
+ANTHROPIC_API_KEY=YOUR_ANTHROPIC_API_KEY
 ```
+
+### Gemini
+
+```dotenv
+TRIX_GPT_PROVIDER=gemini
+TRIX_GPT_MODEL=gemini-3.1-flash-lite
+GEMINI_API_KEY=YOUR_GEMINI_API_KEY
+```
+
+### Local Ollama
+
+With Ollama running, pull the model. [Ollama model library](https://ollama.com/library/llama3.2:3b)
+
+```bash
+ollama pull llama3.2:3b
+```
+
+```dotenv
+TRIX_GPT_PROVIDER=ollama
+TRIX_GPT_MODEL=llama3.2:3b
+OLLAMA_URL=http://127.0.0.1:11434
+```
+
+The local Ollama server works without an API key. Use its base URL because the SDK adds `/api/chat`. If Laravel runs in Docker and Ollama is a separate Compose service named `ollama`, use `OLLAMA_URL=http://ollama:11434`.
+
+### Apply the changes
+
+Run `php artisan config:clear` after editing `.env`. If your deployment uses cached configuration, run `php artisan config:cache` to rebuild it.
 
 `TRIX_GPT_PROVIDER` accepts a text provider configured by the Laravel AI SDK. Set `TRIX_GPT_MODEL` to a model ID accepted by that provider or omit it to use the default. For custom connections, publish the SDK config with `php artisan vendor:publish --tag=ai-config` and configure a provider in `config/ai.php`. The SDK includes an `openai-compatible` driver for Chat Completions endpoints, which requires an explicit model or a provider default in `config/ai.php`. [Laravel AI SDK provider configuration](https://laravel.com/docs/13.x/ai-sdk#configuration)
 
