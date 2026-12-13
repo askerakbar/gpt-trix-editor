@@ -21,16 +21,17 @@ Features:
 
 | Editor version | Filament | Laravel | PHP |
 | --- | --- | --- | --- |
-| 3.x | 3.x, plus 5.12+ in the next release | 12.62+ or 13.15+ | 8.3+ |
-| [2.x](https://github.com/askerakbar/gpt-trix-editor/tree/2.0.3) | 3.x | 10 or 11 | See the 2.x requirements |
+| 3.1+ | 3.2+ or 5.12+ | 12.62+ or 13.15+ | 8.3+ |
+| 3.0.x | 3.2+ | 12.62+ or 13.15+ | 8.3+ |
+| [2.x](https://github.com/askerakbar/gpt-trix-editor/tree/2.0.3) | 3.2+ | 10 or 11 | See the 2.x requirements |
 
 ```bash
-composer require "askerakbar/gpt-trix-editor:^3.0"
+composer require "askerakbar/gpt-trix-editor:^3.1"
 ```
 
 For Laravel 10 or 11, install the OpenAI-based 2.x line with `composer require "askerakbar/gpt-trix-editor:^2.0.3"`.
 
-The published 3.0.0 release supports Filament 3. Filament 5 support is available on the development branch and requires Filament 5.12 or later. After installing a build with Filament 5 support, run `php artisan filament:assets` to publish the toolbar module.
+After installing or upgrading, run `php artisan filament:assets` to publish the editor assets.
 
 ## Configure your provider
 
