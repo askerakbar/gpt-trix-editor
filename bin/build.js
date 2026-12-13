@@ -78,11 +78,11 @@ const defaultOptions = {
 
 
 
-compile({
+await Promise.all(['gpt-trix-editor', 'gpt-tiptap-tools'].map(component => compile({
     ...defaultOptions,
-    entryPoints: [`./resources/js/components/gpt-trix-editor.js`],
-    outfile: `./dist/components/gpt-trix-editor.js`,
-},postBuild)
+    entryPoints: [`./resources/js/components/${component}.js`],
+    outfile: `./dist/components/${component}.js`,
+}, postBuild)))
 
 export function postBuild() {
 

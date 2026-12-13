@@ -3,15 +3,14 @@
 namespace AskerAkbar\GptTrixEditor\Components;
 
 use AskerAkbar\GptTrixEditor\Ai\EditorAgent;
-use Closure;
 use Filament\Forms\Components\RichEditor;
 use Filament\Notifications\Notification;
 
 class GptTrixEditor extends RichEditor
 {
+    use InteractsWithTipTap;
 
-    protected string $view = 'gpt-trix-editor::trix-editor';
-    protected array | Closure $toolbarButtons = [
+    private const TRIX_TOOLBAR_BUTTONS = [
         'attachFiles',
         'blockquote',
         'bold',
@@ -30,9 +29,25 @@ class GptTrixEditor extends RichEditor
 
     public $options = [];
 
+    public function configure(): static
+    {
+        if (! $this->usesTipTap()) {
+            $this->view('gpt-trix-editor::trix-editor');
+            $this->toolbarButtons(self::TRIX_TOOLBAR_BUTTONS);
+        }
+
+        return parent::configure();
+    }
+
     protected function setUp(): void
     {
         parent::setUp();
+
+        if ($this->usesTipTap()) {
+            $this->setUpTipTapTools();
+
+            return;
+        }
 
         $this->options = $this->getOptions();
 

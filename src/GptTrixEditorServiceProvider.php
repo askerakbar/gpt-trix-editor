@@ -42,6 +42,7 @@ class GptTrixEditorServiceProvider extends PackageServiceProvider
     {
         return [
             AlpineComponent::make('gpt-trix-editor', __DIR__ . '/../dist/components/gpt-trix-editor.js'),
+            AlpineComponent::make('gpt-tiptap-tools', __DIR__ . '/../dist/components/gpt-tiptap-tools.js'),
         ];
     }
 
