@@ -8,7 +8,9 @@ The GPT Trix Editor adds AI writing actions to Filament's rich editor for the wh
 
 [Watch the 19-second Filament 5 demo](https://github.com/askerakbar/gpt-trix-editor/pull/22#issuecomment-7648355999) to see GPT Tools correct selected text, preserve bold formatting, undo the edit, and save a whole-document reply.
 
-## Quick start
+## Installation
+
+### Quick start
 
 Install the package in your Laravel application and publish the Filament assets.
 
@@ -107,7 +109,7 @@ You can publish the editor config with `php artisan vendor:publish --tag=gpt-tri
 3. Move any custom connection settings from `config/openai.php` to the SDK's `config/ai.php`. The SDK reads `OPENAI_API_KEY` and sends OpenAI text requests through the Responses API. Verify explicit OpenAI model IDs against that API. Choose the provider and model together when switching providers.
 4. Run `php artisan filament:assets` and `php artisan config:clear`. If the deployment caches config, rebuild it with `php artisan config:cache`.
 
-## Toolbar behavior
+## Usage
 
 The same field class and provider configuration work with Filament 3 and 5. Filament 3 uses the Trix toolbar and Filament 5 uses its native TipTap toolbar. On Filament 5, selected-text replies are inserted as text and inherit the selection's formatting. Whole-document actions can return rich HTML.
 
